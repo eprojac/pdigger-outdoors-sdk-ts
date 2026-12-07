@@ -1,0 +1,112 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint, types and formatting
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: tsc --noEmit
+        run: npm run typecheck
+      - name: eslint
+        run: npm run lint
+      - name: prettier --check
+        run: npm run format:check
+
+  docker:
+    name: Unit tests in Docker on Node ${{ matrix.node }} (no network, 100 % coverage)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Dockerfile.test's two bases: the newest Node LTS and 22
+        node: [26, 22]
+    steps:
+      - uses: actions/checkout@v7
+      - name: make test-${{ matrix.node }}
+        run: make test-${{ matrix.node }}
+
+  node:
+    name: Tests on Node ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 24]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  node18:
+    name: The built package on Node 18
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 18
+      - name: Golden replays and the fake on Node 18
+        run: node scripts/smoke.mjs
+
+  docs:
+    name: API reference
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: TypeDoc
+        run: npm run docs
+      - uses: actions/upload-artifact@v7
+        with:
+          name: api-reference
+          path: docs/api
+          retention-days: 14
+
+  package:
+    name: Package contents
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: The declarations in consumer projects (ES2022 and DOM without Node types; Node; ESNext with three.js)
+        run: npm run typecheck:consumer
+      - name: npm pack --dry-run
+        run: npm pack --dry-run

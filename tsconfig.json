@@ -1,0 +1,32 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitReturns": true,
+    "useUnknownInCatchVariables": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "resolveJsonModule": true,
+    "allowJs": true,
+    "types": ["node"],
+    "noEmit": true,
+    "paths": {
+      "pdigger-outdoors-sdk": ["./src/index.ts"],
+      "pdigger-outdoors-sdk/viz": ["./src/viz/index.ts"],
+      "pdigger-outdoors-sdk/testing": ["./src/testing/index.ts"]
+    }
+  },
+  "include": ["src", "test", "examples", "scripts", "vitest.config.ts"],
+  "exclude": ["test/consumer"]
+}
